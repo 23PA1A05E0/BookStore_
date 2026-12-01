@@ -74,7 +74,7 @@ const Navbar = () => {
 
             {user ? (
               <div className="hidden sm:flex items-center gap-3">
-                <span className="text-xs font-medium items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary text-secondary-foreground">
+                <span className="inline-flex text-xs font-medium items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary text-secondary-foreground">
                   <UserIcon className="h-3.5 w-3.5" /> {user.name}
                 </span>
                 <Button variant="outline" size="sm" onClick={handleLogout} className="h-8 gap-2 border-border text-muted-foreground hover:text-foreground rounded-full text-xs">

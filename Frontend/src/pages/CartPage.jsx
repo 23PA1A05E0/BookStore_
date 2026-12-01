@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Trash2, Plus, Minus, ArrowRight, ShoppingBag } from "lucide-react";
 import { CartContext } from "../context/CartContext";
@@ -6,16 +6,21 @@ import { Button } from "../components/ui/button";
 import { Card, CardContent } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
 import { toast } from "sonner";
+import { apiUrl } from "../lib/api";
 
 const CartPage = () => {
   const { cartItems, removeFromCart, updateQuantity, clearCart, cartTotal } = useContext(CartContext);
+  const [checkingOut, setCheckingOut] = useState(false);
   const navigate = useNavigate();
 
   const handleCheckout = async () => {
-    if (!localStorage.getItem("token")) {
+    const token = localStorage.getItem("token");
+    if (!token || token === "undefined" || token === "null") {
+      toast.error("Please sign in to place an order");
       navigate("/login");
       return;
     }
+    setCheckingOut(true);
     try {
       const orderItems = cartItems.map((item) => ({
         book: item.book._id,
@@ -24,11 +29,11 @@ const CartPage = () => {
         format: item.format || "Paperback",
       }));
 
-      const res = await fetch("/api/orders", {
+      const res = await fetch(apiUrl("/api/orders"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           orderItems,
@@ -36,17 +41,22 @@ const CartPage = () => {
         }),
       });
 
+      const data = await res.json();
       if (res.ok) {
-        const orderData = await res.json();
         clearCart();
         toast.success("Order placed successfully!");
-        navigate(`/orders/confirmation/${orderData._id}`);
+        navigate(`/orders/confirmation/${data._id}`);
+      } else if (res.status === 401) {
+        toast.error("Your session has expired. Please sign in again.");
+        navigate("/login");
       } else {
-        toast.error("Checkout failed. Please try again.");
+        toast.error(data.message || "Checkout failed. Please try again.");
       }
     } catch (error) {
       console.error(error);
       toast.error("Error during checkout");
+    } finally {
+      setCheckingOut(false);
     }
   };
 
@@ -160,8 +170,8 @@ const CartPage = () => {
                 <span className="text-2xl font-bold text-primary">₹{cartTotal.toFixed(2)}</span>
               </div>
               
-              <Button onClick={handleCheckout} className="w-full h-12 text-md font-semibold">
-                Proceed to Checkout <ArrowRight className="ml-2 w-5 h-5" />
+              <Button onClick={handleCheckout} disabled={checkingOut} className="w-full h-12 text-md font-semibold">
+                {checkingOut ? "Placing Order..." : "Proceed to Checkout"} <ArrowRight className="ml-2 w-5 h-5" />
               </Button>
             </CardContent>
           </Card>

@@ -1,11 +1,12 @@
 const mongoose = require("mongoose");
+const path = require("path");
 const dotenv = require("dotenv");
 const bcrypt = require("bcryptjs");
 const connectDB = require("./config/db");
 const User = require("./models/User");
 const Book = require("./models/Book");
 
-dotenv.config();
+dotenv.config({ path: path.resolve(__dirname, ".env") });
 
 const seedData = async () => {
   try {

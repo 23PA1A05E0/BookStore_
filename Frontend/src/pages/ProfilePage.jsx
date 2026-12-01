@@ -5,6 +5,7 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { toast } from "sonner";
 import { User, Mail, Lock, ShieldCheck, Heart } from "lucide-react";
+import { apiUrl } from "../lib/api";
 
 const ProfilePage = () => {
   const { user, login } = useContext(AuthContext);
@@ -37,7 +38,7 @@ const ProfilePage = () => {
         payload.password = password;
       }
 
-      const res = await fetch("/api/users/profile", {
+      const res = await fetch(apiUrl("/api/users/profile"), {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -54,7 +55,7 @@ const ProfilePage = () => {
       } else {
         toast.error(data.message || "Failed to update profile");
       }
-    } catch (error) {
+    } catch {
       toast.error("Error updating profile");
     } finally {
       setSubmitting(false);

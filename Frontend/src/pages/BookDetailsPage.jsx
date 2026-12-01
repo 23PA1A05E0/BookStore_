@@ -6,6 +6,7 @@ import { AuthContext } from "../context/AuthContext";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { toast } from "sonner";
+import { apiUrl } from "../lib/api";
 
 const BookDetailsPage = () => {
   const { id } = useParams();
@@ -19,7 +20,7 @@ const BookDetailsPage = () => {
   const handleDeleteReview = async (reviewId) => {
     if (!window.confirm("Are you sure you want to delete this rating/review?")) return;
     try {
-      const res = await fetch(`/api/books/${book._id}/reviews/${reviewId}`, {
+      const res = await fetch(apiUrl(`/api/books/${book._id}/reviews/${reviewId}`), {
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -37,7 +38,7 @@ const BookDetailsPage = () => {
       } else {
         toast.error(data.message || "Failed to delete review");
       }
-    } catch (err) {
+    } catch {
       toast.error("Error deleting review");
     }
   };
@@ -45,7 +46,7 @@ const BookDetailsPage = () => {
   useEffect(() => {
     const fetchBook = async () => {
       try {
-                const res = await fetch(`/api/books/${id}`);
+        const res = await fetch(apiUrl(`/api/books/${id}`));
         const data = await res.json();
         if (data.success) {
           setBook(data.book);
@@ -96,7 +97,7 @@ const BookDetailsPage = () => {
             <div className="flex items-center gap-2 mb-2">
               <Badge variant="secondary" className="px-3 py-1 font-medium bg-secondary/50">{book.genre}</Badge>
               <div className="flex items-center gap-1 text-sm font-semibold bg-primary/10 text-primary px-2 py-1 rounded-md">
-                <Star size={14} className="fill-primary" /> {book.rating || "New"}
+                <Star size={14} className="fill-primary" /> {book.rating ? Number(book.rating).toFixed(1) : "New"}
               </div>
             </div>
             <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-foreground leading-tight">{book.title}</h1>

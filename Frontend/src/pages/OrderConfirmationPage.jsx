@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { CheckCircle, ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
+import { apiUrl } from "../lib/api";
 
 const OrderConfirmationPage = () => {
   const { id } = useParams();
@@ -12,13 +13,15 @@ const OrderConfirmationPage = () => {
   useEffect(() => {
     const fetchOrderDetails = async () => {
       try {
-        const res = await fetch("/api/orders/myorders", {
+        const res = await fetch(apiUrl("/api/orders/myorders"), {
           headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
         });
         const orders = await res.json();
-        const found = orders.find((o) => o._id === id);
-        if (found) {
-          setOrder(found);
+        if (res.ok && Array.isArray(orders)) {
+          const found = orders.find((o) => o._id === id);
+          if (found) {
+            setOrder(found);
+          }
         }
       } catch (error) {
         console.error("Failed to fetch order details", error);

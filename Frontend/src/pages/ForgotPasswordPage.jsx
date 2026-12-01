@@ -5,6 +5,7 @@ import { Input } from "../components/ui/input";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "../components/ui/card";
 import { toast } from "sonner";
 import { ArrowLeft, KeyRound, Mail } from "lucide-react";
+import { apiUrl } from "../lib/api";
 
 const ForgotPasswordPage = () => {
   const [email, setEmail] = useState("");
@@ -18,7 +19,7 @@ const ForgotPasswordPage = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await fetch("/api/auth/forgot-password/verify", {
+      const res = await fetch(apiUrl("/api/auth/forgot-password/verify"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
@@ -33,7 +34,7 @@ const ForgotPasswordPage = () => {
           navigate("/register");
         }, 2000);
       }
-    } catch (err) {
+    } catch {
       toast.error("An error occurred. Please try again.");
     } finally {
       setLoading(false);
@@ -48,7 +49,7 @@ const ForgotPasswordPage = () => {
     }
     setLoading(true);
     try {
-      const res = await fetch("/api/auth/forgot-password/reset", {
+      const res = await fetch(apiUrl("/api/auth/forgot-password/reset"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
@@ -62,7 +63,7 @@ const ForgotPasswordPage = () => {
       } else {
         toast.error(data.message || "Failed to reset password");
       }
-    } catch (err) {
+    } catch {
       toast.error("An error occurred. Please try again.");
     } finally {
       setLoading(false);

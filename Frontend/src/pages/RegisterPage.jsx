@@ -5,6 +5,7 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "../components/ui/card";
 import { toast } from "sonner";
+import { apiUrl } from "../lib/api";
 
 const getPasswordStrength = (pwd) => {
   if (!pwd) return { score: 0, label: "", color: "bg-muted", suggestions: [] };
@@ -84,20 +85,25 @@ const RegisterPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch("/api/auth/register", {
+      const res = await fetch(apiUrl("/api/auth/register"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, password, role }),
       });
       const data = await res.json();
       if (data.success) {
-        toast.success("User Registered Successfully!");
-        login(data.user, data.token);
-        navigate("/");
+        if (data.token) {
+          toast.success("User Registered Successfully!");
+          login(data.user, data.token);
+          navigate("/");
+        } else {
+          toast.success(data.message || "Registration successful! Your seller account is pending admin approval.");
+          navigate("/login");
+        }
       } else {
         toast.error(data.message || "Registration failed");
       }
-    } catch (err) {
+    } catch {
       toast.error("Something went wrong");
     }
   };

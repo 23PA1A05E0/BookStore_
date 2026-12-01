@@ -5,6 +5,7 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "../components/ui/card";
 import { toast } from "sonner";
+import { apiUrl } from "../lib/api";
 
 const LoginPage = () => {
   const [email, setEmail] = useState("");
@@ -15,20 +16,20 @@ const LoginPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch("/api/auth/login", {
+      const res = await fetch(apiUrl("/api/auth/login"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
       const data = await res.json();
-      if (data.success) {
+      if (data.success && data.token) {
         toast.success("Logged in successfully!");
         login(data.user, data.token);
         navigate("/");
       } else {
         toast.error(data.message || "Login failed");
       }
-    } catch (err) {
+    } catch {
       toast.error("Something went wrong");
     }
   };

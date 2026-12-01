@@ -1,14 +1,15 @@
 import { useState, useEffect, useContext } from "react";
 import { AuthContext } from "../context/AuthContext";
-import { Users, ShoppingBag, BookOpen, Plus, Trash2, Edit, Save, X, Check, ShieldAlert } from "lucide-react";
+import { Users, ShoppingBag, BookOpen, Plus, Trash2, Edit, Save, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { toast } from "sonner";
+import { apiUrl } from "../lib/api";
 
 const AdminDashboard = () => {
-  const { user } = useContext(AuthContext);
+  const { user, loading } = useContext(AuthContext);
   
   const [users, setUsers] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -29,50 +30,65 @@ const AdminDashboard = () => {
 
   const fetchUsers = async () => {
     try {
-      const res = await fetch("/api/users", {
+      const res = await fetch(apiUrl("/api/users"), {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
       });
       const data = await res.json();
-      setUsers(data);
-    } catch (error) {
+      if (Array.isArray(data)) {
+        setUsers(data);
+      } else {
+        setUsers([]);
+      }
+    } catch {
       console.error("Failed to fetch users");
+      setUsers([]);
     }
   };
 
   const fetchOrders = async () => {
     try {
-      const res = await fetch("/api/orders", {
+      const res = await fetch(apiUrl("/api/orders"), {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
       });
       const data = await res.json();
-      setOrders(data);
-    } catch (error) {
+      if (Array.isArray(data)) {
+        setOrders(data);
+      } else {
+        setOrders([]);
+      }
+    } catch {
       console.error("Failed to fetch orders");
+      setOrders([]);
     }
   };
 
   const fetchBooks = async () => {
     try {
-      const res = await fetch("/api/books");
+      const res = await fetch(apiUrl("/api/books"));
       const data = await res.json();
-      if (data.success) {
+      if (data.success && Array.isArray(data.books)) {
         setBooks(data.books);
+      } else {
+        setBooks([]);
       }
-    } catch (error) {
+    } catch {
       console.error("Failed to fetch books");
+      setBooks([]);
     }
   };
 
   useEffect(() => {
-    fetchUsers();
-    fetchOrders();
-    fetchBooks();
-  }, []);
+    if (user && user.role === "admin") {
+      fetchUsers();
+      fetchOrders();
+      fetchBooks();
+    }
+  }, [user]);
 
   const handleCreateUser = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch("/api/users", {
+      const res = await fetch(apiUrl("/api/users"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -89,7 +105,7 @@ const AdminDashboard = () => {
       } else {
         toast.error(data.message || "Failed to create user");
       }
-    } catch (error) {
+    } catch {
       toast.error("Error creating user");
     }
   };
@@ -118,7 +134,7 @@ const AdminDashboard = () => {
         payload.password = editingUserData.password;
       }
 
-      const res = await fetch(`/api/users/${editingUserId}`, {
+      const res = await fetch(apiUrl(`/api/users/${editingUserId}`), {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -126,21 +142,22 @@ const AdminDashboard = () => {
         },
         body: JSON.stringify(payload)
       });
+      const data = await res.json();
       if (res.ok) {
         toast.success("User details updated successfully!");
         setEditingUserId(null);
         fetchUsers();
       } else {
-        toast.error("Failed to update user");
+        toast.error(data.message || "Failed to update user");
       }
-    } catch (error) {
+    } catch {
       toast.error("Error updating user");
     }
   };
 
   const handleToggleApproval = async (u) => {
     try {
-      const res = await fetch(`/api/users/${u._id}/approve`, {
+      const res = await fetch(apiUrl(`/api/users/${u._id}/approve`), {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -152,7 +169,7 @@ const AdminDashboard = () => {
         toast.success(u.isApproved ? "Seller account suspended!" : "Seller account approved!");
         fetchUsers();
       }
-    } catch (error) {
+    } catch {
       toast.error("Error updating approval status");
     }
   };
@@ -160,7 +177,7 @@ const AdminDashboard = () => {
   const handleDeleteUser = async (userId) => {
     if (!window.confirm("Are you sure you want to delete this user?")) return;
     try {
-      const res = await fetch(`/api/users/${userId}`, {
+      const res = await fetch(apiUrl(`/api/users/${userId}`), {
         method: "DELETE",
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
       });
@@ -168,7 +185,7 @@ const AdminDashboard = () => {
         toast.success("User deleted successfully!");
         fetchUsers();
       }
-    } catch (error) {
+    } catch {
       toast.error("Failed to delete user");
     }
   };
@@ -190,7 +207,7 @@ const AdminDashboard = () => {
   const handleSaveBook = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch(`/api/books/${editingBookId}`, {
+      const res = await fetch(apiUrl(`/api/books/${editingBookId}`), {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -209,7 +226,7 @@ const AdminDashboard = () => {
       } else {
         toast.error("Failed to save book");
       }
-    } catch (error) {
+    } catch {
       toast.error("Error saving book");
     }
   };
@@ -217,7 +234,7 @@ const AdminDashboard = () => {
   const handleDeleteBook = async (bookId) => {
     if (!window.confirm("Are you sure you want to delete this listing?")) return;
     try {
-      const res = await fetch(`/api/books/${bookId}`, {
+      const res = await fetch(apiUrl(`/api/books/${bookId}`), {
         method: "DELETE",
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
       });
@@ -225,7 +242,7 @@ const AdminDashboard = () => {
         toast.success("Book deleted successfully");
         fetchBooks();
       }
-    } catch (error) {
+    } catch {
       toast.error("Failed to delete book");
     }
   };
@@ -233,7 +250,7 @@ const AdminDashboard = () => {
   // Order management
   const handleOrderStatusUpdate = async (orderId, newStatus) => {
     try {
-      const res = await fetch(`/api/orders/${orderId}/status`, {
+      const res = await fetch(apiUrl(`/api/orders/${orderId}/status`), {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -245,7 +262,7 @@ const AdminDashboard = () => {
         toast.success("Order status updated!");
         fetchOrders();
       }
-    } catch (error) {
+    } catch {
       toast.error("Failed to update status");
     }
   };
@@ -253,7 +270,7 @@ const AdminDashboard = () => {
   const handleDeleteOrder = async (orderId) => {
     if (!window.confirm("Are you sure you want to delete this order?")) return;
     try {
-      const res = await fetch(`/api/orders/${orderId}`, {
+      const res = await fetch(apiUrl(`/api/orders/${orderId}`), {
         method: "DELETE",
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
       });
@@ -261,10 +278,18 @@ const AdminDashboard = () => {
         toast.success("Order deleted successfully!");
         fetchOrders();
       }
-    } catch (error) {
+    } catch {
       toast.error("Failed to delete order");
     }
   };
+
+  if (loading) {
+    return (
+      <div className="container mx-auto px-4 py-20 text-center text-muted-foreground animate-pulse min-h-[80vh]">
+        Loading dashboard...
+      </div>
+    );
+  }
 
   if (!user || user.role !== "admin") {
     return (
@@ -548,7 +573,7 @@ const AdminDashboard = () => {
                             size="icon" 
                             onClick={() => handleDeleteUser(u._id)}
                             className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-8 w-8"
-                            disabled={u._id === user.id}
+                            disabled={u._id === (user.id || user._id)}
                           >
                             <Trash2 size={16} />
                           </Button>

@@ -21,7 +21,7 @@ const BookCard = ({ book }) => {
         )}
         <div className="absolute top-3 right-3 bg-background/90 backdrop-blur-sm text-foreground text-xs font-bold px-2 py-1 rounded-full flex items-center gap-1 shadow-sm">
           <Star size={14} className="fill-primary text-primary" />
-          {book.rating || "New"}
+          {book.rating ? Number(book.rating).toFixed(1) : "New"}
         </div>
       </Link>
       

@@ -5,6 +5,7 @@ import BookCard from "../components/BookCard";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { AuthContext } from "../context/AuthContext";
+import { apiUrl } from "../lib/api";
 
 const CATEGORIES = ["All", "Fiction", "Non-Fiction", "Sci-Fi", "Fantasy", "Mystery", "Romance", "Psychology", "Self-Help", "Finance"];
 
@@ -18,7 +19,7 @@ const HomePage = () => {
   useEffect(() => {
     const fetchBooks = async () => {
       try {
-        const res = await fetch("/api/books");
+        const res = await fetch(apiUrl("/api/books"));
         const data = await res.json();
         if (data.success) {
           setAllBooks(data.books);

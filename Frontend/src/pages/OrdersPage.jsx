@@ -1,13 +1,17 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useContext } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { toast } from "sonner";
 import { Star, Truck, CheckCircle2, MessageSquare, Award } from "lucide-react";
+import { AuthContext } from "../context/AuthContext";
+import { Link } from "react-router-dom";
+import { apiUrl } from "../lib/api";
 
 const STATUS_STEPS = ["Pending", "Processing", "Shipped", "Delivered"];
 
 const OrdersPage = () => {
+  const { user, loading } = useContext(AuthContext);
   const [orders, setOrders] = useState([]);
   
   // Book Review state
@@ -23,29 +27,57 @@ const OrdersPage = () => {
   const [submittingFeedback, setSubmittingFeedback] = useState(false);
 
   const fetchOrders = async () => {
+    if (!localStorage.getItem("token")) return;
     try {
-      const res = await fetch("/api/orders/myorders", {
+      const res = await fetch(apiUrl("/api/orders/myorders"), {
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
       });
       const data = await res.json();
-      setOrders(data);
+      if (Array.isArray(data)) {
+        setOrders(data);
+      } else {
+        setOrders([]);
+      }
     } catch (error) {
       console.error("Failed to fetch orders", error);
+      setOrders([]);
     }
   };
 
   useEffect(() => {
-    fetchOrders();
-  }, []);
+    if (user) {
+      fetchOrders();
+    }
+  }, [user]);
+
+  if (loading) {
+    return (
+      <div className="container mx-auto px-4 py-20 text-center text-muted-foreground animate-pulse min-h-[70vh]">
+        Loading your orders...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="container mx-auto px-4 py-20 flex flex-col items-center justify-center min-h-[70vh]">
+        <h2 className="text-3xl font-bold tracking-tight text-destructive mb-2">Access Denied</h2>
+        <p className="text-muted-foreground mb-6">You must be logged in to view your orders.</p>
+        <Link to="/login">
+          <Button size="lg" className="rounded-full font-semibold">Sign In Now</Button>
+        </Link>
+      </div>
+    );
+  }
 
   const handleBookReviewSubmit = async (e) => {
     e.preventDefault();
     if (!reviewBook) return;
     setSubmittingReview(true);
     try {
-      const res = await fetch(`/api/books/${reviewBook._id}/reviews`, {
+      const res = await fetch(apiUrl(`/api/books/${reviewBook._id}/reviews`), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -63,7 +95,7 @@ const OrdersPage = () => {
       } else {
         toast.error(data.message || "Failed to submit review");
       }
-    } catch (err) {
+    } catch {
       toast.error("Error submitting review");
     } finally {
       setSubmittingReview(false);
@@ -75,7 +107,7 @@ const OrdersPage = () => {
     if (!feedbackOrder) return;
     setSubmittingFeedback(true);
     try {
-      const res = await fetch(`/api/orders/${feedbackOrder._id}/experience`, {
+      const res = await fetch(apiUrl(`/api/orders/${feedbackOrder._id}/experience`), {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -92,7 +124,7 @@ const OrdersPage = () => {
       } else {
         toast.error("Failed to submit feedback");
       }
-    } catch (err) {
+    } catch {
       toast.error("Error submitting feedback");
     } finally {
       setSubmittingFeedback(false);

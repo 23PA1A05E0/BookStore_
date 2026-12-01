@@ -1,6 +1,7 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Link } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import { Toaster } from "@/components/ui/sonner";
+import { Button } from "./components/ui/button";
 
 // Pages
 import HomePage from "./pages/HomePage";
@@ -15,6 +16,16 @@ import OrganizerDashboard from "./pages/OrganizerDashboard";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import OrderConfirmationPage from "./pages/OrderConfirmationPage";
 import ProfilePage from "./pages/ProfilePage";
+
+const NotFoundPage = () => (
+  <div className="container mx-auto px-4 py-20 flex flex-col items-center justify-center text-center min-h-[70vh]">
+    <h1 className="text-5xl font-extrabold tracking-tight mb-3">404</h1>
+    <p className="text-muted-foreground mb-6">The page you are looking for does not exist.</p>
+    <Link to="/">
+      <Button className="rounded-full px-6">Back to Home</Button>
+    </Link>
+  </div>
+);
 
 function App() {
   return (
@@ -35,6 +46,7 @@ function App() {
           <Route path="/organizer" element={<OrganizerDashboard />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </div>
     </Router>

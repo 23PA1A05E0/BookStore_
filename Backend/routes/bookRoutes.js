@@ -17,10 +17,10 @@ const { protect, organizer, admin } = require("../middleware/authMiddleware");
 // Public Routes
 router.get("/", getAllBooks);
 router.get("/search", searchBooks);
+router.get("/organizer", protect, organizer, getOrganizerBooks);
 router.get("/:id", getBookById);
 
 // Protected Routes
-router.get("/organizer", protect, organizer, getOrganizerBooks);
 router.post("/", protect, organizer, addBook);
 router.put("/:id", protect, organizer, updateBook);
 router.delete("/:id", protect, organizer, deleteBook);

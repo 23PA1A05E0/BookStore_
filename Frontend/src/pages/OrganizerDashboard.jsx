@@ -5,9 +5,10 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
 import { toast } from "sonner";
+import { apiUrl } from "../lib/api";
 
 const OrganizerDashboard = () => {
-  const { user } = useContext(AuthContext);
+  const { user, loading } = useContext(AuthContext);
   const [books, setBooks] = useState([]);
   const [orders, setOrders] = useState([]);
   const [activeTab, setActiveTab] = useState("inventory"); // "inventory" or "orders"
@@ -17,37 +18,49 @@ const OrganizerDashboard = () => {
 
   const fetchBooks = async () => {
     try {
-      const res = await fetch("/api/books/organizer", {
+      const res = await fetch(apiUrl("/api/books/organizer"), {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
       });
       const data = await res.json();
-      if (data.success) setBooks(data.books);
+      if (data.success && Array.isArray(data.books)) {
+        setBooks(data.books);
+      } else {
+        setBooks([]);
+      }
     } catch (error) {
       console.error("Failed to fetch books", error);
+      setBooks([]);
     }
   };
 
   const fetchOrders = async () => {
     try {
-      const res = await fetch("/api/orders/organizer", {
+      const res = await fetch(apiUrl("/api/orders/organizer"), {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
       });
       const data = await res.json();
-      setOrders(data);
+      if (Array.isArray(data)) {
+        setOrders(data);
+      } else {
+        setOrders([]);
+      }
     } catch (error) {
       console.error("Failed to fetch orders", error);
+      setOrders([]);
     }
   };
 
   useEffect(() => {
-    fetchBooks();
-    fetchOrders();
-  }, []);
+    if (user && (user.role === "organizer" || user.role === "admin")) {
+      fetchBooks();
+      fetchOrders();
+    }
+  }, [user]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const url = editingBookId ? `/api/books/${editingBookId}` : "/api/books";
+      const url = editingBookId ? apiUrl(`/api/books/${editingBookId}`) : apiUrl("/api/books");
       const method = editingBookId ? "PUT" : "POST";
       const res = await fetch(url, {
         method,
@@ -57,6 +70,7 @@ const OrganizerDashboard = () => {
         },
         body: JSON.stringify({ ...formData, price: Number(formData.price), stock: Number(formData.stock) })
       });
+      const data = await res.json();
       if (res.ok) {
         setShowForm(false);
         setFormData({ title: "", author: "", genre: "", description: "", price: "", stock: "", image: "" });
@@ -64,9 +78,9 @@ const OrganizerDashboard = () => {
         fetchBooks();
         toast.success(editingBookId ? "Book updated successfully!" : "Book listed successfully!");
       } else {
-        toast.error("Action failed");
+        toast.error(data.message || "Action failed");
       }
-    } catch (error) {
+    } catch {
       toast.error("Operation failed");
     }
   };
@@ -95,7 +109,7 @@ const OrganizerDashboard = () => {
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this listing?")) return;
     try {
-      const res = await fetch(`/api/books/${id}`, {
+      const res = await fetch(apiUrl(`/api/books/${id}`), {
         method: "DELETE",
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
       });
@@ -105,14 +119,14 @@ const OrganizerDashboard = () => {
       } else {
         toast.error("Failed to delete book");
       }
-    } catch (error) {
+    } catch {
       toast.error("Error deleting book");
     }
   };
 
   const handleStatusChange = async (orderId, newStatus) => {
     try {
-      const res = await fetch(`/api/orders/${orderId}/status`, {
+      const res = await fetch(apiUrl(`/api/orders/${orderId}/status`), {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -126,10 +140,18 @@ const OrganizerDashboard = () => {
       } else {
         toast.error("Failed to update status");
       }
-    } catch (error) {
+    } catch {
       toast.error("Error updating status");
     }
   };
+
+  if (loading) {
+    return (
+      <div className="container mx-auto px-4 py-20 text-center text-muted-foreground animate-pulse min-h-[80vh]">
+        Loading dashboard...
+      </div>
+    );
+  }
 
   if (!user || (user.role !== "organizer" && user.role !== "admin")) {
     return (
@@ -328,9 +350,9 @@ const OrganizerDashboard = () => {
                   </thead>
                   <tbody className="divide-y divide-border/50">
                     {orders.map((order) => {
-                      // Get only items belonging to this organizer
+                      const currentUserId = user.id || user._id;
                       const myItems = order.orderItems.filter(
-                        (item) => item.book?.organizer === user.id
+                        (item) => item.book?.organizer?.toString() === currentUserId
                       );
                       return (
                         <tr key={order._id} className="hover:bg-muted/50 transition-colors">

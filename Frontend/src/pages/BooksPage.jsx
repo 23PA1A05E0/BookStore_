@@ -1,23 +1,43 @@
 import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import BookCard from "../components/BookCard";
 import { Button } from "../components/ui/button";
 import { Search } from "lucide-react";
 import { Input } from "../components/ui/input";
+import { apiUrl } from "../lib/api";
 
 const CATEGORIES = ["All", "Fiction", "Non-Fiction", "Sci-Fi", "Fantasy", "Mystery", "Romance", "Psychology", "Self-Help", "Finance"];
 
 const BooksPage = () => {
+  const [searchParams] = useSearchParams();
   const [allBooks, setAllBooks] = useState([]);
-  const [selectedCategory, setSelectedCategory] = useState("All");
-  const [searchKeyword, setSearchKeyword] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState(() => {
+    const genreParam = searchParams.get("genre");
+    if (!genreParam) return "All";
+    const match = CATEGORIES.find((c) => c.toLowerCase() === genreParam.toLowerCase());
+    return match || "All";
+  });
+  const [searchKeyword, setSearchKeyword] = useState(() => searchParams.get("search") || "");
   const [selectedAuthor, setSelectedAuthor] = useState("All");
   const [minRating, setMinRating] = useState(0);
   const [sortBy, setSortBy] = useState("default");
 
   useEffect(() => {
+    const searchParam = searchParams.get("search");
+    const genreParam = searchParams.get("genre");
+    if (searchParam !== null) {
+      setSearchKeyword(searchParam);
+    }
+    if (genreParam) {
+      const match = CATEGORIES.find((c) => c.toLowerCase() === genreParam.toLowerCase());
+      if (match) setSelectedCategory(match);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
     const fetchBooks = async () => {
       try {
-        const res = await fetch("/api/books");
+        const res = await fetch(apiUrl("/api/books"));
         const data = await res.json();
         if (data.success) {
           setAllBooks(data.books);

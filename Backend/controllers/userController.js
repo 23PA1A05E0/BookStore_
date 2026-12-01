@@ -1,11 +1,12 @@
 const User = require("../models/User");
+const bcrypt = require("bcryptjs");
 
 // @desc    Get all users
 // @route   GET /api/users
 // @access  Private/Admin
 const getUsers = async (req, res) => {
   try {
-    const users = await User.find({});
+    const users = await User.find({}).select("-password");
     res.json(users);
   } catch (error) {
     res.status(500).json({ message: "Server Error", error: error.message });
@@ -21,11 +22,12 @@ const updateUserRole = async (req, res) => {
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
-    
+
     user.role = req.body.role || user.role;
     const updatedUser = await user.save();
-    
+
     res.json({
+      id: updatedUser._id,
       _id: updatedUser._id,
       name: updatedUser.name,
       email: updatedUser.email,
@@ -36,8 +38,6 @@ const updateUserRole = async (req, res) => {
   }
 };
 
-const bcrypt = require("bcryptjs");
-
 // @desc    Create new user (admin only)
 // @route   POST /api/users
 // @access  Private/Admin
@@ -45,7 +45,15 @@ const createUser = async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
 
-    const userExists = await User.findOne({ email });
+    if (!name || !email || !password) {
+      return res.status(400).json({ success: false, message: "Name, email, and password are required" });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ success: false, message: "Password must be at least 6 characters" });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const userExists = await User.findOne({ email: normalizedEmail });
     if (userExists) {
       return res.status(400).json({ success: false, message: "User already exists" });
     }
@@ -53,14 +61,15 @@ const createUser = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const user = await User.create({
-      name,
-      email,
+      name: name.trim(),
+      email: normalizedEmail,
       password: hashedPassword,
       role: role || "user",
     });
 
     res.status(201).json({
       success: true,
+      id: user._id,
       _id: user._id,
       name: user.name,
       email: user.email,
@@ -76,6 +85,10 @@ const createUser = async (req, res) => {
 // @access  Private/Admin
 const deleteUser = async (req, res) => {
   try {
+    if (req.params.id === req.user.id) {
+      return res.status(400).json({ success: false, message: "Cannot delete your own admin account" });
+    }
+
     const user = await User.findById(req.params.id);
     if (!user) {
       return res.status(404).json({ success: false, message: "User not found" });
@@ -99,11 +112,24 @@ const updateUserProfile = async (req, res) => {
       return res.status(404).json({ success: false, message: "User not found" });
     }
 
-    user.name = req.body.name || user.name;
-    user.email = req.body.email || user.email;
+    if (req.body.email) {
+      const normalizedEmail = req.body.email.trim().toLowerCase();
+      if (normalizedEmail !== user.email) {
+        const emailTaken = await User.findOne({ email: normalizedEmail });
+        if (emailTaken) {
+          return res.status(400).json({ success: false, message: "Email is already in use" });
+        }
+        user.email = normalizedEmail;
+      }
+    }
+
+    user.name = req.body.name ? req.body.name.trim() : user.name;
     user.favoriteGenre = req.body.favoriteGenre !== undefined ? req.body.favoriteGenre : user.favoriteGenre;
 
     if (req.body.password) {
+      if (req.body.password.length < 6) {
+        return res.status(400).json({ success: false, message: "Password must be at least 6 characters" });
+      }
       user.password = await bcrypt.hash(req.body.password, 10);
     }
 
@@ -111,6 +137,7 @@ const updateUserProfile = async (req, res) => {
 
     res.json({
       success: true,
+      id: updatedUser._id,
       _id: updatedUser._id,
       name: updatedUser.name,
       email: updatedUser.email,
@@ -139,6 +166,7 @@ const approveSeller = async (req, res) => {
 
     res.json({
       success: true,
+      id: updatedUser._id,
       _id: updatedUser._id,
       name: updatedUser.name,
       email: updatedUser.email,
@@ -161,8 +189,18 @@ const adminUpdateUser = async (req, res) => {
       return res.status(404).json({ success: false, message: "User not found" });
     }
 
-    user.name = req.body.name || user.name;
-    user.email = req.body.email || user.email;
+    if (req.body.email) {
+      const normalizedEmail = req.body.email.trim().toLowerCase();
+      if (normalizedEmail !== user.email) {
+        const emailTaken = await User.findOne({ email: normalizedEmail });
+        if (emailTaken) {
+          return res.status(400).json({ success: false, message: "Email is already in use" });
+        }
+        user.email = normalizedEmail;
+      }
+    }
+
+    user.name = req.body.name ? req.body.name.trim() : user.name;
     user.role = req.body.role || user.role;
     user.favoriteGenre = req.body.favoriteGenre !== undefined ? req.body.favoriteGenre : user.favoriteGenre;
     if (req.body.isApproved !== undefined) {
@@ -170,6 +208,9 @@ const adminUpdateUser = async (req, res) => {
     }
 
     if (req.body.password) {
+      if (req.body.password.length < 6) {
+        return res.status(400).json({ success: false, message: "Password must be at least 6 characters" });
+      }
       user.password = await bcrypt.hash(req.body.password, 10);
     }
 
@@ -177,6 +218,7 @@ const adminUpdateUser = async (req, res) => {
 
     res.json({
       success: true,
+      id: updatedUser._id,
       _id: updatedUser._id,
       name: updatedUser.name,
       email: updatedUser.email,

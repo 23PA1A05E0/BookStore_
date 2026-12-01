@@ -1,0 +1,15 @@
+{
+  "name": "bookstore",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-stack Bookstore application (MERN)",
+  "scripts": {
+    "install:all": "npm --prefix Backend install && npm --prefix Frontend install --include=dev",
+    "build": "npm --prefix Backend install && npm --prefix Frontend install --include=dev && npm --prefix Frontend run build",
+    "start": "node Backend/server.js",
+    "seed": "node Backend/seed.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
