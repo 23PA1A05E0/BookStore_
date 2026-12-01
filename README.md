@@ -179,3 +179,8 @@ If you seeded the database using `node seed.js`, you can use the following preco
 *   `GET /api/users` - Retrieve all users (Admins only)
 *   `PUT /api/users/:id/role` - Update a user's role (Admins only)
 *   `DELETE /api/users/:id` - Delete a user account (Admins only)
+
+---
+
+## Video Link
+https://drive.google.com/drive/folders/1nXNAVByMThfOfT7uHHXihFL1qfotkroL?usp=drive_link
