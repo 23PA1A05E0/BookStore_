@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const dns = require("dns");
 
-const connectDB = async () => {
+const connectDB = async ({ exitOnFailure = true } = {}) => {
     try {
         if (!process.env.MONGO_URI) {
             throw new Error("MONGO_URI environment variable is not set");
@@ -21,13 +21,18 @@ const connectDB = async () => {
 
         const conn = await mongoose.connect(process.env.MONGO_URI, {
             serverSelectionTimeoutMS: 10000,
+            family: 4,
         });
 
         console.log(`MongoDB Connected: ${conn.connection.host}`);
+        return { connected: true, error: null };
     } catch (error) {
-        console.error("Database Connection Failed");
-        console.error(error.message);
-        process.exit(1);
+        console.log("Database Connection Failed:", error.message);
+        console.error("Database Connection Failed:", error.message);
+        if (exitOnFailure) {
+            process.exit(1);
+        }
+        return { connected: false, error: error.message };
     }
 };
 
