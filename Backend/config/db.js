@@ -7,8 +7,11 @@ const connectDB = async () => {
             throw new Error("MONGO_URI environment variable is not set");
         }
 
-        // Set custom DNS servers to bypass querySrv resolution issues in certain environments
-        if (process.env.MONGO_URI.startsWith("mongodb+srv://")) {
+        // Only override DNS outside production where local networks may block SRV lookups
+        if (
+            process.env.NODE_ENV !== "production" &&
+            process.env.MONGO_URI.startsWith("mongodb+srv://")
+        ) {
             try {
                 dns.setServers(["8.8.8.8", "8.8.4.4"]);
             } catch (dnsErr) {
@@ -16,7 +19,9 @@ const connectDB = async () => {
             }
         }
 
-        const conn = await mongoose.connect(process.env.MONGO_URI);
+        const conn = await mongoose.connect(process.env.MONGO_URI, {
+            serverSelectionTimeoutMS: 10000,
+        });
 
         console.log(`MongoDB Connected: ${conn.connection.host}`);
     } catch (error) {

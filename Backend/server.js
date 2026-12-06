@@ -5,6 +5,7 @@ const dotenv = require("dotenv");
 const cors = require("cors");
 const morgan = require("morgan");
 const compression = require("compression");
+const mongoose = require("mongoose");
 const testRoutes = require("./routes/testRoutes");
 const bookRoutes = require("./routes/bookRoutes");
 
@@ -14,8 +15,6 @@ const orderRoutes = require("./routes/orderRoutes");
 const userRoutes = require("./routes/userRoutes");
 
 dotenv.config({ path: path.resolve(__dirname, ".env") });
-
-connectDB();
 
 const app = express();
 
@@ -34,7 +33,12 @@ app.use(morgan("dev"));
 
 // Health Check Route (for Render & monitoring)
 app.get("/api/health", (req, res) => {
-  res.json({ status: "ok", message: "BookStore API is running" });
+  const readyState = mongoose.connection.readyState;
+  res.json({
+    status: readyState === 1 ? "ok" : "degraded",
+    dbConnected: readyState === 1,
+    message: "BookStore API is running",
+  });
 });
 
 // API Routes
@@ -66,6 +70,11 @@ if (fs.existsSync(frontendIndexPath)) {
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+const startServer = async () => {
+  await connectDB();
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+};
+
+startServer();
